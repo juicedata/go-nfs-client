@@ -1,11 +1,12 @@
 // Copyright © 2017 VMware, Inc. All Rights Reserved.
 // SPDX-License-Identifier: BSD-2-Clause
-//
 package nfs
 
 import (
+	"errors"
 	"fmt"
 	"net"
+	"os"
 	"sync"
 	"testing"
 )
@@ -54,4 +55,20 @@ func TestDialService(t *testing.T) {
 	}
 
 	wg.Wait()
+}
+
+func TestNFS3Error(t *testing.T) {
+	for _, code := range []uint32{NFS3ErrPerm, NFS3ErrAcces} {
+		err := NFS3Error(code)
+		if !os.IsPermission(err) || !errors.Is(err, os.ErrPermission) {
+			t.Fatalf("code %d: got %v, want os.ErrPermission", code, err)
+		}
+	}
+	wrapped := fmt.Errorf("readdir: %w", NFS3Error(NFS3ErrNotEmpty))
+	if !errors.Is(wrapped, NFS3Error(NFS3ErrNotEmpty)) {
+		t.Fatalf("expected wrapped NFS3ErrNotEmpty to match via errors.Is")
+	}
+	if errors.Is(wrapped, NFS3Error(NFS3ErrStale)) {
+		t.Fatalf("unexpected match between different NFS3 error codes")
+	}
 }

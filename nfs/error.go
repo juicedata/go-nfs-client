@@ -1,6 +1,5 @@
 // Copyright © 2017 VMware, Inc. All Rights Reserved.
 // SPDX-License-Identifier: BSD-2-Clause
-//
 package nfs
 
 import "os"
@@ -71,7 +70,7 @@ func NFS3Error(errnum uint32) error {
 	switch errnum {
 	case NFS3Ok:
 		return nil
-	case NFS3ErrPerm:
+	case NFS3ErrPerm, NFS3ErrAcces:
 		return os.ErrPermission
 	case NFS3ErrExist:
 		return os.ErrExist
@@ -96,6 +95,11 @@ type Error struct {
 }
 
 func (err *Error) Error() string { return err.ErrorString }
+
+func (err *Error) Is(target error) bool {
+	t, ok := target.(*Error)
+	return ok && err.ErrorNum == t.ErrorNum
+}
 
 func IsNotEmptyError(err error) bool {
 	nfsErr, ok := err.(*Error)
